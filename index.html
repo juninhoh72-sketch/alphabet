@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ALPHABET - English Pronunciation Game</title>
+    <style>
+        :root {
+            --select-color: #007bff;
+            --correct-color: #2ecc71;
+            --incorrect-color: #e74c3c;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        /* Configuração de tela travada Ultra Responsiva */
+        html, body {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none; /* Evita pull-to-refresh e rolagem elástica */
+        }
+
+        /* Animação do plano de fundo pastel contínuo */
+        @keyframes gradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        body {
+            padding: 2vh 2vw; /* Margens dinâmicas */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(270deg, #ffafbd, #ffc3a0, #a1c4fd, #c2e9fb, #d4fc79, #96e6a1, #fbc2eb);
+            background-size: 400% 400%;
+            animation: gradientAnimation 15s ease infinite;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header {
+            flex: 0 0 auto;
+            width: 100%;
+            text-align: center;
+            padding-bottom: 5px;
+        }
+
+        h1 {
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.4);
+            margin: 0;
+            /* Responsividade extrema para o título caber no landscape */
+            font-size: min(5vh, 6vw); 
+        }
+
+        /* Área central dos cards */
+        .game-container {
+            flex: 1 1 auto;
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly; /* Distribui bem o grid e o botão */
+            align-items: center;
+            min-height: 0; /* Ouro Flexbox: Permite encolhimento interno */
+        }
+
+        .cards-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2vw;
+            width: 100%;
+        }
+
+        .card {
+            /* Regra mágica para limitar o tamanho tanto na largura (retrato) quanto na altura (paisagem) */
+            width: min(22vw, 30vh);
+            aspect-ratio: 3 / 4;
+            
+            /* Variáveis padrão de cor (serão sobrescritas no JS) */
+            --card-bg: #ffffff;
+            --card-border: #000000;
+            --text-color: #000000;
+            
+            background-color: var(--card-bg);
+            border: 3px solid var(--card-border);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 min(1vh, 6px) 0px var(--card-border);
+            transition: transform 0.1s, box-shadow 0.1s, opacity 0.4s ease;
+            user-select: none;
+            position: relative;
+        }
+
+        .card:active:not(.disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px var(--card-border);
+        }
+
+        .card.correct {
+            animation: flashGreen 0.5s ease-in-out;
+        }
+
+        .card.incorrect {
+            animation: flashRed 0.5s ease-in-out;
+        }
+
+        .card.fade-out {
+            opacity: 0;
+            transform: scale(0.7);
+            pointer-events: none;
+        }
+
+        .card-text {
+            /* Tamanho fluido que respeita os limites da carta */
+            font-size: min(12vw, 15vh);
+            font-weight: 900;
+            color: var(--text-color);
+        }
+
+        /* Botão do Alto-falante */
+        .speaker-container {
+            flex: 0 0 auto;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .speaker-btn {
+            background-color: #ffffff;
+            border: 3px solid #000000;
+            border-radius: 50%;
+            
+            /* Botão escalável */
+            width: min(15vh, 18vw);
+            height: min(15vh, 18vw);
+            min-width: 60px;
+            min-height: 60px;
+            
+            cursor: pointer;
+            box-shadow: 0 min(1vh, 6px) 0px #000000;
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .speaker-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px #000000;
+        }
+
+        .speaker-btn svg {
+            width: 50%;
+            height: 50%;
+            fill: #000000;
+        }
+
+        /* Modais e Efeitos de Vitória */
+        .victory-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.98);
+            border: 4px solid #000000;
+            padding: 4vw;
+            text-align: center;
+            z-index: 100;
+            box-shadow: 10px 10px 0px #000000;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .victory-message h2 {
+            margin-top: 0;
+            font-size: min(8vw, 2.8rem);
+            color: #000000;
+            text-transform: uppercase;
+        }
+
+        .victory-message button {
+            background-color: #2ecc71;
+            color: white;
+            border: 3px solid #000000;
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0px #000000;
+            text-transform: uppercase;
+            margin-top: 15px;
+        }
+
+        .victory-message button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #000000;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 50;
+        }
+
+        #fireworksCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 90;
+            display: none;
+        }
+
+        /* Animações de Flash */
+        @keyframes flashGreen {
+            0%, 100% { border-color: var(--card-border); box-shadow: 0 min(1vh, 6px) 0px var(--card-border); }
+            50% { border-color: var(--correct-color); box-shadow: 0 0 20px var(--correct-color); }
+        }
+
+        @keyframes flashRed {
+            0%, 100% { border-color: var(--card-border); box-shadow: 0 min(1vh, 6px) 0px var(--card-border); }
+            50% { border-color: var(--incorrect-color); box-shadow: 0 0 20px var(--incorrect-color); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>ALPHABET</h1>
+    </header>
+
+    <div class="game-container">
+        <div class="cards-row" id="cardsRow">
+            <!-- Os 4 cards serão injetados dinamicamente aqui -->
+        </div>
+
+        <div class="speaker-container">
+            <button class="speaker-btn" id="speakerBtn" onclick="speakTargetLetter()">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <canvas id="fireworksCanvas"></canvas>
+    <div class="overlay" id="overlay"></div>
+    
+    <div class="victory-message" id="victoryMessage">
+        <h2>Good Job!</h2>
+        <p>You completed the English alphabet!</p>
+        <button onclick="restartGame()">Play Again</button>
+    </div>
+
+    <script>
+        const victoryAudioSrc = "data:audio/mpeg;base64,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";
+        const victoryAudio = new Audio(victoryAudioSrc);
+
+        const alphabet = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+        
+        // Paletas de alto contraste para visibilidade perfeita das letras
+
+        let pool = [];
+        let activeSlots = [null, null, null, null];
+        let targetLetter = '';
+        let lockBoard = false;
+        let stopFireworksFlag = false;
+        let fireworksTimer;
+
+        // Configuração inicial do TTS do navegador para garantir voz em inglês
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text.toLowerCase());
+                utterance.lang = 'en-US';
+                utterance.rate = 0.75; // Velocidade confortável para aprendizado
+                window.speechSynthesis.speak(utterance);
+            } else {
+                console.log("Speech synthesis not supported in this browser.");
+            }
+        }
+
+        function speakTargetLetter() {
+            if (targetLetter) {
+                speak(targetLetter);
+            }
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function restartGame() {
+            stopFireworksFlag = true;
+            clearTimeout(fireworksTimer);
+            victoryAudio.pause();
+            victoryAudio.currentTime = 0;
+            document.getElementById('fireworksCanvas').style.display = 'none';
+            document.getElementById('victoryMessage').style.display = 'none';
+            document.getElementById('overlay').style.display = 'none';
+
+            pool = shuffle([...alphabet]);
+            activeSlots = [null, null, null, null];
+            
+            // Preenche os 4 primeiros slots iniciais
+            for(let i = 0; i < 4; i++) {
+                if(pool.length > 0) {
+                    activeSlots[i] = pool.pop();
+                }
+            }
+            
+            lockBoard = false;
+            renderBoard();
+            selectNextTarget();
+            
+            setTimeout(speakTargetLetter, 400);
+        }
+
+        function renderBoard() {
+            const container = document.getElementById('cardsRow');
+            container.innerHTML = '';
+
+            activeSlots.forEach((letter, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                
+                if (letter === null) {
+                    card.classList.add('disabled', 'fade-out');
+                    card.style.visibility = 'hidden'; // Mantém o espaço e a simetria do grid
+                } else {
+
+                    card.dataset.letter = letter;
+                    card.dataset.index = index;
+                    card.innerHTML = `<div class="card-text">${letter}</div>`;
+                    card.addEventListener('click', handleCardClick);
+                }
+                container.appendChild(card);
+            });
+        }
+
+        function selectNextTarget() {
+            const available = activeSlots.filter(l => l !== null);
+            if (available.length > 0) {
+                targetLetter = available[Math.floor(Math.random() * available.length)];
+            } else {
+                targetLetter = '';
+                triggerVictory();
+            }
+        }
+
+        function handleCardClick() {
+            if (lockBoard || this.classList.contains('disabled')) return;
+            
+            const clickedLetter = this.dataset.letter;
+            const clickedIndex = parseInt(this.dataset.index);
+
+            if (clickedLetter === targetLetter) {
+                // Acertou!
+                lockBoard = true;
+                this.classList.add('correct');
+                
+                setTimeout(() => {
+                    this.classList.remove('correct');
+                    this.classList.add('fade-out');
+                    
+                    setTimeout(() => {
+                        if (pool.length > 0) {
+                            activeSlots[clickedIndex] = pool.pop();
+                        } else {
+                            activeSlots[clickedIndex] = null;
+                        }
+                        
+                        renderBoard();
+                        selectNextTarget();
+                        lockBoard = false;
+                        
+                        if (targetLetter) {
+                            setTimeout(speakTargetLetter, 200);
+                        }
+                    }, 400);
+                }, 500);
+
+            } else {
+                // Errou!
+                lockBoard = true;
+                this.classList.add('incorrect');
+                speak(clickedLetter); // Fala a letra incorreta clicada
+                
+                setTimeout(() => {
+                    this.classList.remove('incorrect');
+                    lockBoard = false;
+                }, 500);
+            }
+        }
+
+        function triggerVictory() {
+            document.getElementById('victoryMessage').style.display = 'block';
+            document.getElementById('overlay').style.display = 'block';
+            startFireworks();
+            
+            // Toca "Good Job" 1 segundo após o final
+            fireworksTimer = setTimeout(() => {
+                victoryAudio.currentTime = 0;
+                victoryAudio.play().catch(e => console.log("Victory audio playback blocked:", e));
+            }, 1000);
+        }
+
+        // Sistema de Fogos de Artifício e Confetes
+        function startFireworks() {
+            const canvas = document.getElementById('fireworksCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.style.display = 'block';
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            stopFireworksFlag = false;
+            let particles = [];
+            
+            for(let i=0; i<150; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
+                    vx: (Math.random() - 0.5) * 2, vy: Math.random() * 3 + 2,
+                    size: Math.random() * 10 + 5, color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                    type: 'confetti', rotation: Math.random() * 360, rs: (Math.random() - 0.5) * 10
+                });
+            }
+
+            for(let j=0; j<4; j++) {
+                let cx = canvas.width/2 + (Math.random()-0.5)*300; 
+                let cy = canvas.height/2 + (Math.random()-0.5)*300;
+                let colorBase = Math.random() * 360;
+                for(let i=0; i<80; i++) {
+                    let angle = Math.random() * Math.PI * 2; 
+                    let speed = Math.random() * 8 + 2;
+                    particles.push({
+                        x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                        size: Math.random() * 4 + 2, color: `hsl(${colorBase + Math.random()*40 - 20}, 100%, 60%)`,
+                        type: 'firework', life: 80 + Math.random()*40
+                    });
+                }
+            }
+
+            function animate() {
+                if (stopFireworksFlag) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+                for(let i = particles.length - 1; i >= 0; i--) {
+                    let p = particles[i];
+                    p.x += p.vx; p.y += p.vy;
+                    if(p.type === 'confetti') {
+                        p.rotation += p.rs;
+                        if(p.y < canvas.height) active = true;
+                        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rotation * Math.PI / 180);
+                        ctx.fillStyle = p.color; ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size); ctx.restore();
+                    } else if(p.type === 'firework') {
+                        p.vy += 0.08; p.life--;
+                        if(p.life > 0) active = true;
+                        ctx.globalAlpha = Math.max(0, p.life / 120); ctx.fillStyle = p.color;
+                        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1.0;
+                        if(p.life <= 0) particles.splice(i, 1);
+                    }
+                }
+                if(active) requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('fireworksCanvas');
+            if(canvas.style.display === 'block') { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        });
+
+        window.addEventListener('load', restartGame);
+    </script>
+</body>
+</html>
